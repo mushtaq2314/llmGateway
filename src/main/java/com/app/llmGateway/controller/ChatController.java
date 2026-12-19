@@ -22,9 +22,8 @@ public class ChatController {
     @PostMapping
     public ResponseEntity<ChatResponse> chat(@AuthenticationPrincipal Jwt jwt, @Valid @RequestBody ChatRequest chatRequest) {
         String userEmail = jwt.getClaimAsString("email");
-        System.out.println(userEmail);
 
-        ChatResponse chatResponse = chatService.process(chatRequest);
+        ChatResponse chatResponse = chatService.process(chatRequest, userEmail);
         return ResponseEntity.status(200).body(chatResponse);
     }
 }

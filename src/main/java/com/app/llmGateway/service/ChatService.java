@@ -3,8 +3,10 @@ package com.app.llmGateway.service;
 import com.app.llmGateway.dto.ChatRequest;
 import com.app.llmGateway.dto.ChatResponse;
 import com.app.llmGateway.entity.Request;
+import com.app.llmGateway.entity.User;
 import com.app.llmGateway.provider.LLMProvider;
 import com.app.llmGateway.repository.RequestRepository;
+import com.app.llmGateway.repository.UserRepository;
 import lombok.AllArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
@@ -18,32 +20,49 @@ import java.util.Map;
 public class ChatService {
     private Map<String, LLMProvider> providerMap;
     private RequestRepository requestRepository;
+    private UserRepository userRepository;
 
-    public ChatResponse process(ChatRequest chatRequest) {
+    public ChatResponse process(ChatRequest chatRequest, String userEmail) {
         LLMProvider llmProvider = providerMap.get(chatRequest.getProvider().name());
         log.info("Chat request for {} received: {}", llmProvider.getClass(), chatRequest);
 
+        User callingUser = userRepository.findByUserEmail(userEmail)
+                .orElseThrow(() -> new RuntimeException("User not found!"));
+
         Request.RequestBuilder request = Request.builder()
                 .application("temp")
-                .team("temp")
+                .userId(callingUser.getUserId())
+                .teamId(callingUser.getTeam().getTeamId())
                 .model(chatRequest.getModel())
                 .provider(chatRequest.getProvider().name())
-                .status("Success")
                 .requestTimestamp(Instant.now());
+        try {
+            ChatResponse chatResponse = llmProvider.generate(chatRequest);
+            request.outputTokens(chatResponse.getMeta().getOutputTokens())
+                    .evalDurationMs(chatResponse.getMeta().getEvalDurationMs())
+                    .responseTimestamp(chatResponse.getCreatedAt())
+                    .inputTokens(chatResponse.getMeta().getInputTokens())
+                    .promptEvalDurationMs(chatResponse.getMeta().getPromptEvalDurationMs())
+                    .cost(chatResponse.getMeta().getCost())
+                    .status("success")
+                    .totalDurationMs(chatResponse.getMeta().getTotalDurationMs());
 
-        ChatResponse chatResponse = llmProvider.generate(chatRequest);
+            callingUser.setCost(callingUser.getCost() + chatResponse.getMeta().getCost());
+            callingUser.setInputTokens(callingUser.getInputTokens() + chatResponse.getMeta().getInputTokens());
+            callingUser.setOutputTokens(callingUser.getOutputTokens() + chatResponse.getMeta().getOutputTokens());
 
-        request.outputTokens(chatResponse.getMeta().getOutputTokens())
-                .evalDurationMs(chatResponse.getMeta().getEvalDurationMs())
-                .responseTimestamp(chatResponse.getCreatedAt())
-                .inputTokens(chatResponse.getMeta().getInputTokens())
-                .promptEvalDurationMs(chatResponse.getMeta().getPromptEvalDurationMs())
-                .cost(chatResponse.getMeta().getCost())
-                .totalDurationMs(chatResponse.getMeta().getTotalDurationMs());
+            userRepository.save(callingUser);
 
-        Request savedRequest = requestRepository.save(request.build());
-        chatResponse.setRequestId(savedRequest.getRequestId());
-        return chatResponse;
+            Request savedRequest = requestRepository.save(request.build());
+            chatResponse.setRequestId(savedRequest.getRequestId());
+
+            return chatResponse;
+
+        } catch (Exception e) {
+            request.status("failed");
+            requestRepository.save(request.build());
+            throw new RuntimeException("There was an error processing LLM request!");
+        }
     }
 }
 // 1. Validate request

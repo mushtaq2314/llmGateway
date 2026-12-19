@@ -23,10 +23,15 @@ public class SecurityConfig {
         jwtConverter.setJwtGrantedAuthoritiesConverter(keycloakRoleConverter);
 
         http.csrf(AbstractHttpConfigurer::disable)
+                .headers(headers ->
+                        headers.frameOptions(frameOptions -> frameOptions.sameOrigin())
+                )
                 .sessionManagement(session ->
                         session.sessionCreationPolicy(SessionCreationPolicy.STATELESS)
                 )
                 .authorizeHttpRequests(auth -> auth
+                        .requestMatchers("/h2-console/**").permitAll()
+
                         .requestMatchers("/api/v1/admin/**")
                         .hasRole("ADMIN")
 
