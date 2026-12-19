@@ -24,13 +24,21 @@ public class OllamaRequestResponseConverter implements RequestResponseConverter<
 
     @Override
     public ChatResponse convertProviderToChatResponse(OllamaResponse ollamaResponse) {
+
+        Meta.MetaBuilder meta = Meta.builder()
+                .inputTokens(ollamaResponse.getPromptEvalCount())
+                .outputTokens(ollamaResponse.getEvalCount())
+                .promptEvalDurationMs(Meta.convertNsToMs(ollamaResponse.getPromptEvalDuration()))
+                .evalDurationMs(Meta.convertNsToMs(ollamaResponse.getEvalDuration()))
+                .totalDurationMs(Meta.convertNsToMs(ollamaResponse.getTotalDuration()))
+                .cost(Meta.calculateCost(ollamaResponse.getPromptEvalCount(), ollamaResponse.getEvalCount()));
+
         return ChatResponse.builder()
             .provider(Provider.ollama.name())
             .model(ollamaResponse.getModel())
             .createdAt(ollamaResponse.getCreatedAt())
             .message(ollamaResponse.getMessage())
-            .meta(new Meta(ollamaResponse.getTotalDuration(), ollamaResponse.getPromptEvalCount(), ollamaResponse.getEvalCount(),
-            Meta.calculateCost(ollamaResponse.getPromptEvalCount(), ollamaResponse.getEvalCount())))
+            .meta(meta.build())
             .build();
     }
 }
