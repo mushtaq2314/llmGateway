@@ -14,6 +14,7 @@ public class Team {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Integer teamId;
     private String teamName;
+    @Column(nullable = false, unique = true)
     private String teamEmail;
 
     @OneToMany(mappedBy = "team", cascade = CascadeType.ALL)

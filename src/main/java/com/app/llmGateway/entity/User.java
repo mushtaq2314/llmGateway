@@ -20,10 +20,14 @@ public class User {
     private Integer userId;
     private String firstName;
     private String lastName;
+    @Column(nullable = false, unique = true)
     private String userEmail;
-    private Double inputTokens;
-    private Double outputTokens;
-    private Double cost;
+    @Builder.Default
+    private Long inputTokens = 0L;
+    @Builder.Default
+    private Long outputTokens = 0L;
+    @Builder.Default
+    private Double cost = 0.0;
 
     @ManyToOne
     @JoinColumn(name = "teamId")

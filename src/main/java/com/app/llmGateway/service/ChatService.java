@@ -4,6 +4,7 @@ import com.app.llmGateway.dto.ChatRequest;
 import com.app.llmGateway.dto.ChatResponse;
 import com.app.llmGateway.entity.Request;
 import com.app.llmGateway.entity.User;
+import com.app.llmGateway.exception.UserNotFoundException;
 import com.app.llmGateway.provider.LLMProvider;
 import com.app.llmGateway.repository.RequestRepository;
 import com.app.llmGateway.repository.UserRepository;
@@ -24,10 +25,11 @@ public class ChatService {
 
     public ChatResponse process(ChatRequest chatRequest, String userEmail) {
         LLMProvider llmProvider = providerMap.get(chatRequest.getProvider().name());
-        log.info("Chat request for {} received: {}", llmProvider.getClass(), chatRequest);
+        log.info("Chat request received for provider {} and model {}",
+                chatRequest.getProvider(), chatRequest.getModel());
 
         User callingUser = userRepository.findByUserEmail(userEmail)
-                .orElseThrow(() -> new RuntimeException("User not found!"));
+                .orElseThrow(() -> new UserNotFoundException("User does not exist!"));
 
         Request.RequestBuilder request = Request.builder()
                 .application("temp")
@@ -61,7 +63,7 @@ public class ChatService {
         } catch (Exception e) {
             request.status("failed");
             requestRepository.save(request.build());
-            throw new RuntimeException("There was an error processing LLM request!");
+            throw e;
         }
     }
 }
