@@ -18,8 +18,8 @@ public class Meta {
     private Double cost;
 
     public static Double calculateCost (Integer promptEvalCount, Integer evalCount) {
-        return (Objects.requireNonNullElse(promptEvalCount, 0)
-                + Objects.requireNonNullElse(evalCount, 0)) * 0.01;
+        return (double) ((Objects.requireNonNullElse(promptEvalCount, 0)
+                        + Objects.requireNonNullElse(evalCount, 0)) / 1_000_000);
     }
 
     public static Long convertNsToMs (Long duration) {

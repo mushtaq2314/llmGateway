@@ -17,7 +17,8 @@ public class Request {
     private UUID requestId;
 
     private String application;
-    private String team;
+    private Integer teamId;
+    private Integer userId;
     private String provider;
     private String model;
     private Instant requestTimestamp;
