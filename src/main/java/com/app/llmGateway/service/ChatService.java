@@ -63,6 +63,7 @@ public class ChatService {
 
         } catch (Exception e) {
             request.status("failed");
+            request.responseTimestamp(Instant.now());
             requestRepository.save(request.build());
             throw e;
         }
