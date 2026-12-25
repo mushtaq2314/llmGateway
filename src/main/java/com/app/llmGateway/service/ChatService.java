@@ -8,6 +8,7 @@ import com.app.llmGateway.exception.UserNotFoundException;
 import com.app.llmGateway.provider.LLMProvider;
 import com.app.llmGateway.repository.RequestRepository;
 import com.app.llmGateway.repository.UserRepository;
+import com.app.llmGateway.types.Provider;
 import lombok.AllArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
@@ -19,12 +20,12 @@ import java.util.Map;
 @Service
 @AllArgsConstructor
 public class ChatService {
-    private Map<String, LLMProvider> providerMap;
+    private Map<Provider, LLMProvider> providerMap;
     private RequestRepository requestRepository;
     private UserRepository userRepository;
 
     public ChatResponse process(ChatRequest chatRequest, String userEmail) {
-        LLMProvider llmProvider = providerMap.get(chatRequest.getProvider().name());
+        LLMProvider llmProvider = providerMap.get(chatRequest.getProvider());
         log.info("Chat request received for provider {} and model {}",
                 chatRequest.getProvider(), chatRequest.getModel());
 

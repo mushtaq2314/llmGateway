@@ -17,7 +17,16 @@ spring:
     properties:
       hibernate:
         format_sql: true
+llm:
+  gateway:
+    llm-provider:
+      ollama:
+        base-url: ${OLLAMA_BASE_URL:http://localhost:11434/api/chat}
+        connect-timeout: ${OLLAMA_CONNECT_TIMEOUT:5s}
+        read-timeout: ${OLLAMA_READ_TIMEOUT:5m}
 
-ollama:
-  connect-timeout: ${OLLAMA_CONNECT_TIMEOUT:5s}
-  read-timeout: ${OLLAMA_READ_TIMEOUT:5m}
+      gemini:
+        base-url: ${GEMINI_BASE_URL:https://generativelanguage.googleapis.com}
+        connect-timeout: ${GEMINI_CONNECT_TIMEOUT:5s}
+        read-timeout: ${GEMINI_READ_TIMEOUT:5m}
+        api-key: ${GEMINI_API_KEY}

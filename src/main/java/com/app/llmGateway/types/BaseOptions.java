@@ -18,4 +18,5 @@ public class BaseOptions {
     private List<String> stop;
     private Integer numCtx;
     private Integer numPredict;
+    private Integer maxOutputTokens;
 }

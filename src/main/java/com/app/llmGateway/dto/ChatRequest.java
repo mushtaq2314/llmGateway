@@ -3,6 +3,7 @@ package com.app.llmGateway.dto;
 import com.app.llmGateway.types.BaseMessage;
 import com.app.llmGateway.types.BaseOptions;
 import com.app.llmGateway.types.Provider;
+import com.app.llmGateway.types.ThinkingConfig;
 import com.fasterxml.jackson.annotation.JsonInclude;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotEmpty;
@@ -27,5 +28,5 @@ public class ChatRequest {
     private List<BaseMessage> messages;
     private BaseOptions options;
     private Boolean stream;
-    private Boolean think;
+    private ThinkingConfig thinkingConfig;
 }
