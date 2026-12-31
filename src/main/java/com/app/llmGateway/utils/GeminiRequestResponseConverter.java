@@ -48,8 +48,7 @@ public class GeminiRequestResponseConverter implements RequestResponseConverter<
 
         Meta.MetaBuilder metaBuilder = Meta.builder()
                 .inputTokens(usageMetadata.getPromptTokenCount())
-                .outputTokens(usageMetadata.getCandidatesTokenCount())
-                .cost(Meta.calculateCost(usageMetadata.getPromptTokenCount(), usageMetadata.getCandidatesTokenCount()));
+                .outputTokens(usageMetadata.getCandidatesTokenCount());
 
         Content content = providerResponse.getCandidates().getFirst().getContent();
         BaseMessage message = BaseMessage.builder()

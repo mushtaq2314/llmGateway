@@ -15,11 +15,4 @@ public class UsageMetadata {
     private Integer totalTokenCount;
     private List<PromptTokensDetail> promptTokensDetails;
     private String serviceTier;
-
-    @Data
-    @AllArgsConstructor
-    public static class PromptTokensDetail {
-        private Integer tokenCount;
-        private String modality;
-    }
 }

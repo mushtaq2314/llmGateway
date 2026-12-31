@@ -4,6 +4,7 @@ import jakarta.persistence.*;
 import lombok.Builder;
 import lombok.Data;
 
+import java.math.BigDecimal;
 import java.time.Instant;
 import java.util.UUID;
 
@@ -24,7 +25,8 @@ public class Request {
     private Instant requestTimestamp;
     private Instant responseTimestamp;
     private String status;
-    private Double cost;
+    @Column(precision = 18, scale = 8)
+    private BigDecimal cost;
     private Long totalDurationMs;
     private Integer inputTokens;
     private Long promptEvalDurationMs;

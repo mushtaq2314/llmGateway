@@ -1,6 +1,7 @@
 package com.app.llmGateway.config;
 
 import com.app.llmGateway.provider.LLMProvider;
+import com.app.llmGateway.provider.tokenCounters.InputTokenCounter;
 import com.app.llmGateway.types.Provider;
 import lombok.RequiredArgsConstructor;
 import org.springframework.context.annotation.Bean;
@@ -20,6 +21,11 @@ public class AppConfig {
     @Bean
     public Map<Provider, LLMProvider> providerMap (LLMProvider ollamaChat, LLMProvider geminiChat) {
         return Map.of(Provider.ollama, ollamaChat, Provider.google_gemini, geminiChat);
+    }
+
+    @Bean
+    public Map<Provider, InputTokenCounter> inputTokenCounterMap (InputTokenCounter ollamaInputTokenCounter, InputTokenCounter geminiInputTokenCounter) {
+        return Map.of(Provider.ollama, ollamaInputTokenCounter, Provider.google_gemini, geminiInputTokenCounter);
     }
 
     @Bean

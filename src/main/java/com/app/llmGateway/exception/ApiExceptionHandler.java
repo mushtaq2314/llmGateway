@@ -25,11 +25,19 @@ public class ApiExceptionHandler {
         log.warn("Provider failure code={}, status={}, causeType={}",
                 e.getCode(), e.getStatus().value(), causeType);
         return ResponseEntity.status(e.getStatus())
-                .body(new ErrorResponse(
-                        e.getStatus().value(),
-                        e.getCode(),
-                        e.getPublicMessage()
-                ));
+                .body(new ErrorResponse(e.getStatus().value(), e.getCode(), e.getPublicMessage()));
+    }
+
+    @ExceptionHandler(QuotaExceededException.class)
+    ResponseEntity<ErrorResponse> quotaExceeded(QuotaExceededException e) {
+        String causeType = e.getCause() == null
+                ? "none"
+                : e.getCause().getClass().getSimpleName();
+        log.warn("Quota exceeded code={}, status={}, causeType={}",
+                e.getCode(), e.getStatus().value(), causeType);
+
+        return ResponseEntity.status(e.getStatus())
+                .body(new ErrorResponse(e.getStatus().value(), e.getCode(), e.getPublicMessage()));
     }
 
     @ExceptionHandler(Exception.class)
