@@ -2,7 +2,6 @@ package com.app.llmGateway.provider;
 
 import com.app.llmGateway.dto.ChatRequest;
 import com.app.llmGateway.dto.ChatResponse;
-import com.app.llmGateway.exception.ProviderException;
 import com.app.llmGateway.provider.dto.ollama.OllamaRequest;
 import com.app.llmGateway.provider.dto.ollama.OllamaResponse;
 import com.app.llmGateway.utils.OllamaRequestResponseConverter;
@@ -27,7 +26,9 @@ public class OllamaChat implements LLMProvider{
     public ChatResponse generate(ChatRequest chatRequest) {
 
         OllamaRequest ollamaRequest = converter.convertChatToProviderRequest(chatRequest);
-        log.debug("Sending request to Ollama for model {}", chatRequest.getModel());
+
+        log.debug("Generated OllamaRequest {}", ollamaRequest);
+
         OllamaResponse ollamaResponse;
         try {
             ollamaResponse = ollamaRestClient.post()
@@ -43,22 +44,18 @@ public class OllamaChat implements LLMProvider{
             throw OllamaExceptionMapper.invalidResponse(e);
         }
 
-        log.debug("Received response from Ollama for model {}", chatRequest.getModel());
         if (!hasRequiredResponseFields(ollamaResponse)) {
             throw OllamaExceptionMapper.invalidResponse(null);
         }
+        log.debug("Received OllamaResponse: {}", ollamaResponse);
         return converter.convertProviderToChatResponse(ollamaResponse);
     }
 
     private boolean hasRequiredResponseFields(OllamaResponse response) {
         return response != null
                 && response.getModel() != null
-                && response.getCreatedAt() != null
                 && response.getMessage() != null
-                && response.getTotalDuration() != null
                 && response.getPromptEvalCount() != null
-                && response.getPromptEvalDuration() != null
-                && response.getEvalCount() != null
-                && response.getEvalDuration() != null;
+                && response.getEvalCount() != null;
     }
 }

@@ -8,6 +8,8 @@ import com.app.llmGateway.types.Meta;
 import com.app.llmGateway.types.Provider;
 import org.springframework.stereotype.Component;
 
+import java.time.Instant;
+
 @Component
 public class OllamaRequestResponseConverter implements RequestResponseConverter<OllamaRequest, OllamaResponse> {
 
@@ -18,7 +20,7 @@ public class OllamaRequestResponseConverter implements RequestResponseConverter<
                 .messages(chatRequest.getMessages())
                 .options(chatRequest.getOptions())
                 .stream(chatRequest.getStream())
-                .think(chatRequest.getThink())
+                .think(chatRequest.getThinkingConfig() != null && chatRequest.getThinkingConfig().getIncludeThoughts())
                 .build();
     }
 
@@ -36,7 +38,7 @@ public class OllamaRequestResponseConverter implements RequestResponseConverter<
         return ChatResponse.builder()
             .provider(Provider.ollama.name())
             .model(ollamaResponse.getModel())
-            .createdAt(ollamaResponse.getCreatedAt())
+            .createdAt(ollamaResponse.getCreatedAt() != null ? ollamaResponse.getCreatedAt() : Instant.now())
             .message(ollamaResponse.getMessage())
             .meta(meta.build())
             .build();

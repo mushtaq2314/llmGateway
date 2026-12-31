@@ -4,5 +4,8 @@ import com.fasterxml.jackson.annotation.JsonProperty;
 
 public enum Provider {
     @JsonProperty("ollama")
-    ollama
+    ollama,
+
+    @JsonProperty("google_gemini")
+    google_gemini
 }

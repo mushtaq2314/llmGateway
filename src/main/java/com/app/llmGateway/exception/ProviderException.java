@@ -1,7 +1,9 @@
 package com.app.llmGateway.exception;
 
+import lombok.Data;
 import org.springframework.http.HttpStatus;
 
+@Data
 public class ProviderException extends RuntimeException {
     private final HttpStatus status;
     private final String code;
@@ -12,17 +14,5 @@ public class ProviderException extends RuntimeException {
         this.status = status;
         this.code = code;
         this.publicMessage = publicMessage;
-    }
-
-    public HttpStatus getStatus() {
-        return status;
-    }
-
-    public String getCode() {
-        return code;
-    }
-
-    public String getPublicMessage() {
-        return publicMessage;
     }
 }

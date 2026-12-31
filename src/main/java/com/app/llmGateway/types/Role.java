@@ -10,5 +10,8 @@ public enum Role {
     ASSISTANT,
 
     @JsonProperty("system")
-    SYSTEM
+    SYSTEM,
+
+    @JsonProperty("model")
+    MODEL
 }
