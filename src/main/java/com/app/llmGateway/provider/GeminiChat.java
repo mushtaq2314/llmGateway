@@ -37,10 +37,10 @@ public class GeminiChat implements LLMProvider {
                 .body(geminiRequest)
                 .retrieve()
                 .onStatus(HttpStatusCode::isError, (request, response) -> {
-                    GeminiErrorResponse errorResponse = objectMapper.readValue(response.getBody(), GeminiErrorResponse.class);
+                    GeminiErrorResponse geminiErrorResponse = objectMapper.readValue(response.getBody(), GeminiErrorResponse.class);
 
-                    throw new ProviderException(HttpStatus.valueOf(errorResponse.getError().getCode()),
-                            errorResponse.getError().getStatus(), errorResponse.getError().getMessage(), null);
+                    throw new ProviderException(HttpStatus.valueOf(geminiErrorResponse.getError().getCode()),
+                            geminiErrorResponse.getError().getStatus(), geminiErrorResponse.getError().getMessage(), null);
                 })
                 .body(GeminiResponse.class);
 
