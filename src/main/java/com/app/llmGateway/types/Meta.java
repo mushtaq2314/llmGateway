@@ -13,6 +13,7 @@ import java.util.Objects;
 public class Meta {
     private Long totalDurationMs;
     private Integer inputTokens;
+    private Integer cachedInputTokens;
     private Long promptEvalDurationMs;
     private Integer outputTokens;
     private Long evalDurationMs;

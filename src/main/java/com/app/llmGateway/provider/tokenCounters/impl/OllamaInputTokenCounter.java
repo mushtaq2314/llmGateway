@@ -5,6 +5,7 @@ import com.app.llmGateway.exception.ProviderException;
 import com.app.llmGateway.provider.dto.ollama.OllamaErrorResponse;
 import com.app.llmGateway.provider.dto.ollama.OllamaRequest;
 import com.app.llmGateway.provider.dto.ollama.OllamaResponse;
+import com.app.llmGateway.provider.tokenCounters.InputTokenCount;
 import com.app.llmGateway.provider.tokenCounters.InputTokenCounter;
 import com.app.llmGateway.types.BaseOptions;
 import com.app.llmGateway.utils.OllamaRequestResponseConverter;
@@ -25,7 +26,7 @@ public class OllamaInputTokenCounter implements InputTokenCounter {
     private final OllamaRequestResponseConverter requestResponseConverter;
 
     @Override
-    public Integer countInputTokens(ChatRequest chatRequest) {
+    public InputTokenCount countInputTokens(ChatRequest chatRequest) {
         OllamaRequest ollamaRequest = requestResponseConverter.convertChatToProviderRequest(chatRequest);
 
         BaseOptions options = ollamaRequest.getOptions();
@@ -45,6 +46,6 @@ public class OllamaInputTokenCounter implements InputTokenCounter {
                 .body(OllamaResponse.class);
 
         assert ollamaResponse != null;
-        return ollamaResponse.getPromptEvalCount() - 1;
+        return new InputTokenCount(ollamaResponse.getPromptEvalCount(), ollamaResponse.getPromptEvalCachedCount());
     }
 }

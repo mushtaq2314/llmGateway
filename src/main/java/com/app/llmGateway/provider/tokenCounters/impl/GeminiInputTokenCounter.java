@@ -2,6 +2,7 @@ package com.app.llmGateway.provider.tokenCounters.impl;
 
 import com.app.llmGateway.dto.ChatRequest;
 import com.app.llmGateway.provider.dto.gemini.GeminiRequest;
+import com.app.llmGateway.provider.tokenCounters.InputTokenCount;
 import com.app.llmGateway.provider.tokenCounters.InputTokenCounter;
 import com.app.llmGateway.provider.tokenCounters.dto.gemini.GeminiCountInputTokensRequest;
 import com.app.llmGateway.provider.tokenCounters.dto.gemini.GeminiCountInputTokensResponse;
@@ -19,7 +20,7 @@ public class GeminiInputTokenCounter implements InputTokenCounter {
     private GeminiRequestResponseConverter requestResponseConverter;
 
     @Override
-    public Integer countInputTokens(ChatRequest chatRequest) {
+    public InputTokenCount countInputTokens(ChatRequest chatRequest) {
         GeminiCountInputTokensRequest geminiCountInputTokensRequest = new GeminiCountInputTokensRequest();
 
         GeminiRequest geminiRequest =requestResponseConverter.convertChatToProviderRequest(chatRequest);
@@ -35,6 +36,6 @@ public class GeminiInputTokenCounter implements InputTokenCounter {
                 .body(GeminiCountInputTokensResponse.class);
 
         assert geminiCountInputTokensResponse != null;
-        return geminiCountInputTokensResponse.getTotalTokens() != null ? geminiCountInputTokensResponse.getTotalTokens() : 0;
+        return new InputTokenCount(geminiCountInputTokensResponse.getTotalTokens(), geminiCountInputTokensResponse.getCachedContentTokenCount());
     }
 }

@@ -19,6 +19,7 @@ public class OllamaResponse {
     private BaseMessage message;
     private Long totalDuration;
     private Integer promptEvalCount;
+    private Integer promptEvalCachedCount;
     private Long promptEvalDuration;
     private Integer evalCount;
     private Long evalDuration;

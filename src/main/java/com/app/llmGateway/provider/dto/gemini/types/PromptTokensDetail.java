@@ -8,6 +8,6 @@ import lombok.NoArgsConstructor;
 @AllArgsConstructor
 @NoArgsConstructor
 public class PromptTokensDetail {
-    private String modality;
-    private Integer tokenCount;
+    private String modality = "";
+    private Integer tokenCount = 0;
 }

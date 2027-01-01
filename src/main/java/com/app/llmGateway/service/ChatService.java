@@ -7,6 +7,7 @@ import com.app.llmGateway.entity.User;
 import com.app.llmGateway.exception.QuotaExceededException;
 import com.app.llmGateway.exception.UserNotFoundException;
 import com.app.llmGateway.provider.LLMProvider;
+import com.app.llmGateway.provider.tokenCounters.InputTokenCount;
 import com.app.llmGateway.provider.tokenCounters.InputTokenCounter;
 import com.app.llmGateway.repository.RequestRepository;
 import com.app.llmGateway.repository.UserRepository;
@@ -47,11 +48,15 @@ public class ChatService {
             throw new QuotaExceededException(null);
         }
 
-        Integer inputTokens = inputTokenCounter.countInputTokens(chatRequest);
+        InputTokenCount inputTokens = inputTokenCounter.countInputTokens(chatRequest);
         BigDecimal inputCostPerMillion = modelPricingService.getInputPricingByProviderAndModelName(chatRequest.getProvider(), chatRequest.getModel());
-        BigDecimal inputCost = calculateCost(inputTokens, inputCostPerMillion);
+        BigDecimal cachedInputCostPerMillion = modelPricingService.getCachedInputPricingByProviderAndModelName(chatRequest.getProvider(), chatRequest.getModel());
+        BigDecimal inputTokenCost = calculateCost(inputTokens.getInputTokens() - inputTokens.getCachedTokens(), inputCostPerMillion);
+        BigDecimal cachedInputTokenCost = calculateCost(inputTokens.getCachedTokens(), cachedInputCostPerMillion);
+        BigDecimal inputCost = inputTokenCost.add(cachedInputTokenCost);
 
-        log.info("inputTokens = {} inputCostPerMillion = {} inputCost = {}", inputTokens, inputCostPerMillion, inputCost);
+        log.info("inputTokens = {} cachedInputTokens = {} inputCostPerMillion = {} inputTokenCost = {} cachedInputTokenCost = {} inputCost = {}",
+                inputTokens.getInputTokens(), inputTokens.getCachedTokens(), inputCostPerMillion, inputTokenCost, cachedInputTokenCost, inputCost);
 
         if (inputCost.compareTo(quotaRemaining) > 0) {
             callingUser.setCost(callingUser.getCost().add(inputCost));
@@ -76,7 +81,9 @@ public class ChatService {
             log.info("output Cost Calculated: {}", outputCost);
 
             if (inputCost.compareTo(BigDecimal.valueOf(0)) == 0) {
-                inputCost = calculateCost(chatResponse.getMeta().getInputTokens(), inputCostPerMillion);
+                inputTokenCost = calculateCost(chatResponse.getMeta().getInputTokens() - chatResponse.getMeta().getCachedInputTokens(), inputCostPerMillion);
+                cachedInputTokenCost = calculateCost(chatResponse.getMeta().getCachedInputTokens(), cachedInputCostPerMillion);
+                inputCost = inputTokenCost.add(cachedInputTokenCost);
             }
 
             BigDecimal totalCost = inputCost.add(outputCost);
