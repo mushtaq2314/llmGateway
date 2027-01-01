@@ -1,8 +1,11 @@
 package com.app.llmGateway.entity;
 
+import com.app.llmGateway.dto.ErrorResponse;
 import jakarta.persistence.*;
 import lombok.Builder;
 import lombok.Data;
+import org.hibernate.annotations.JdbcTypeCode;
+import org.hibernate.type.SqlTypes;
 
 import java.math.BigDecimal;
 import java.time.Instant;
@@ -33,4 +36,7 @@ public class Request {
     private Long promptEvalDurationMs;
     private Integer outputTokens;
     private Long evalDurationMs;
+    @JdbcTypeCode(SqlTypes.JSON)
+    @Column(columnDefinition = "jsonb")
+    private ErrorResponse errorResponse;
 }

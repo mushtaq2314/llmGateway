@@ -4,6 +4,7 @@ import com.app.llmGateway.dto.ChatRequest;
 import com.app.llmGateway.dto.ChatResponse;
 import com.app.llmGateway.entity.Request;
 import com.app.llmGateway.entity.User;
+import com.app.llmGateway.exception.ApiExceptionHandler;
 import com.app.llmGateway.exception.QuotaExceededException;
 import com.app.llmGateway.exception.UserNotFoundException;
 import com.app.llmGateway.provider.LLMProvider;
@@ -41,39 +42,40 @@ public class ChatService {
 
         User callingUser = userRepository.findByUserEmail(userEmail)
                 .orElseThrow(() -> new UserNotFoundException("User does not exist!"));
+        Request.RequestBuilder requestBuilder = Request.builder();
 
-        BigDecimal quotaRemaining = callingUser.getQuotaRemaining();
-
-        if (quotaRemaining.compareTo(BigDecimal.valueOf(0)) == 0) {
-            throw new QuotaExceededException(null);
-        }
-
-        InputTokenCount inputTokens = inputTokenCounter.countInputTokens(chatRequest);
-        BigDecimal inputCostPerMillion = modelPricingService.getInputPricingByProviderAndModelName(chatRequest.getProvider(), chatRequest.getModel());
-        BigDecimal cachedInputCostPerMillion = modelPricingService.getCachedInputPricingByProviderAndModelName(chatRequest.getProvider(), chatRequest.getModel());
-        BigDecimal inputTokenCost = calculateCost(inputTokens.getInputTokens() - inputTokens.getCachedTokens(), inputCostPerMillion);
-        BigDecimal cachedInputTokenCost = calculateCost(inputTokens.getCachedTokens(), cachedInputCostPerMillion);
-        BigDecimal inputCost = inputTokenCost.add(cachedInputTokenCost);
-
-        log.info("inputTokens = {} cachedInputTokens = {} inputCostPerMillion = {} inputTokenCost = {} cachedInputTokenCost = {} inputCost = {}",
-                inputTokens.getInputTokens(), inputTokens.getCachedTokens(), inputCostPerMillion, inputTokenCost, cachedInputTokenCost, inputCost);
-
-        if (inputCost.compareTo(quotaRemaining) > 0) {
-            callingUser.setCost(callingUser.getCost().add(inputCost));
-            callingUser.setQuotaRemaining(BigDecimal.valueOf(0));
-            userRepository.save(callingUser);
-            throw new QuotaExceededException(null);
-        }
-
-        Request.RequestBuilder requestBuilder = Request.builder()
-                .application("temp")
-                .userId(callingUser.getUserId())
-                .teamId(callingUser.getTeam().getTeamId())
-                .model(chatRequest.getModel())
-                .provider(chatRequest.getProvider().name())
-                .cost(inputCost)
-                .requestTimestamp(Instant.now());
         try {
+
+            BigDecimal quotaRemaining = callingUser.getQuotaRemaining();
+
+            if (quotaRemaining.compareTo(BigDecimal.valueOf(0)) == 0) {
+                throw new QuotaExceededException(null);
+            }
+
+            InputTokenCount inputTokens = inputTokenCounter.countInputTokens(chatRequest);
+            BigDecimal inputCostPerMillion = modelPricingService.getInputPricingByProviderAndModelName(chatRequest.getProvider(), chatRequest.getModel());
+            BigDecimal cachedInputCostPerMillion = modelPricingService.getCachedInputPricingByProviderAndModelName(chatRequest.getProvider(), chatRequest.getModel());
+            BigDecimal inputTokenCost = calculateCost(inputTokens.getInputTokens() - inputTokens.getCachedTokens(), inputCostPerMillion);
+            BigDecimal cachedInputTokenCost = calculateCost(inputTokens.getCachedTokens(), cachedInputCostPerMillion);
+            BigDecimal inputCost = inputTokenCost.add(cachedInputTokenCost);
+
+            log.info("inputTokens = {} cachedInputTokens = {} inputCostPerMillion = {} inputTokenCost = {} cachedInputTokenCost = {} inputCost = {}",
+                    inputTokens.getInputTokens(), inputTokens.getCachedTokens(), inputCostPerMillion, inputTokenCost, cachedInputTokenCost, inputCost);
+
+            if (inputCost.compareTo(quotaRemaining) > 0) {
+                callingUser.setCost(callingUser.getCost().add(inputCost));
+                callingUser.setQuotaRemaining(BigDecimal.valueOf(0));
+                userRepository.save(callingUser);
+                throw new QuotaExceededException(null);
+            }
+
+            requestBuilder.application("temp")
+                    .userId(callingUser.getUserId())
+                    .teamId(callingUser.getTeam().getTeamId())
+                    .model(chatRequest.getModel())
+                    .provider(chatRequest.getProvider().name())
+                    .cost(inputCost)
+                    .requestTimestamp(Instant.now());
             ChatResponse chatResponse = llmProvider.generate(chatRequest);
 
             BigDecimal outputCostPerMillion = modelPricingService.getOutputPricingByProviderAndModelName(chatRequest.getProvider(), chatRequest.getModel());
@@ -97,7 +99,7 @@ public class ChatService {
                     .evalDurationMs(chatResponse.getMeta().getEvalDurationMs())
                     .responseTimestamp(chatResponse.getCreatedAt())
                     .inputTokens(chatResponse.getMeta().getInputTokens())
-                    .cachedInputTokens(chatResponse.getMeta().getCachedInputTokens().)
+                    .cachedInputTokens(chatResponse.getMeta().getCachedInputTokens())
                     .promptEvalDurationMs(chatResponse.getMeta().getPromptEvalDurationMs())
                     .cost(totalCost)
                     .status("success")
@@ -117,8 +119,9 @@ public class ChatService {
             return chatResponse;
 
         } catch (Exception e) {
-            requestBuilder.status("failed");
-            requestBuilder.responseTimestamp(Instant.now());
+            requestBuilder.status("failed")
+                .errorResponse(ApiExceptionHandler.determineErrorResponse(e))
+                .responseTimestamp(Instant.now());
             requestRepository.save(requestBuilder.build());
             throw e;
         }
@@ -129,18 +132,4 @@ public class ChatService {
                 .multiply(costPerMillion)
                 .divide(BigDecimal.valueOf(1_000_000), 12, RoundingMode.HALF_UP);
     }
-
 }
-// 1. Validate request
-
-// 2. Identify provider
-
-// 3. Get provider implementation
-
-// 4. Call provider
-
-// 5. Process response
-
-// 6. Record request metadata
-
-// 7. Return response

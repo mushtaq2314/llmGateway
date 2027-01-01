@@ -14,6 +14,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.HttpStatusCode;
 import org.springframework.http.MediaType;
 import org.springframework.stereotype.Component;
+import org.springframework.web.client.ResourceAccessException;
 import org.springframework.web.client.RestClient;
 import tools.jackson.databind.ObjectMapper;
 
@@ -34,16 +35,30 @@ public class OllamaInputTokenCounter implements InputTokenCounter {
         ollamaRequest.setOptions(options);
 
         OllamaResponse ollamaResponse;
-        ollamaResponse = ollamaRestClient.post()
-                .contentType(MediaType.APPLICATION_JSON)
-                .body(ollamaRequest)
-                .retrieve()
-                .onStatus(HttpStatusCode::isError, (request, response) -> {
-                    OllamaErrorResponse ollamaErrorResponse = objectMapper.readValue(response.getBody(), OllamaErrorResponse.class);
 
-                    throw new ProviderException(HttpStatus.valueOf(response.getStatusCode().value()), response.getStatusText(), ollamaErrorResponse.getError(), null);
-                })
-                .body(OllamaResponse.class);
+
+        try {
+            ollamaResponse = ollamaRestClient.post()
+                    .contentType(MediaType.APPLICATION_JSON)
+                    .body(ollamaRequest)
+                    .retrieve()
+                    .onStatus(HttpStatusCode::isError, (request, response) -> {
+                        OllamaErrorResponse error = objectMapper.readValue(
+                                response.getBody(), OllamaErrorResponse.class);
+
+                        throw new ProviderException(
+                                HttpStatus.valueOf(response.getStatusCode().value()),
+                                response.getStatusText(),
+                                error.getError(),
+                                null);
+                    })
+                    .body(OllamaResponse.class);
+        } catch (ResourceAccessException e) {
+            throw new ProviderException(
+                    HttpStatus.SERVICE_UNAVAILABLE,
+                    "OLLAMA_UNAVAILABLE",
+                    "Unable to connect to Ollama.", e);
+        }
 
         assert ollamaResponse != null;
         return new InputTokenCount(ollamaResponse.getPromptEvalCount(), ollamaResponse.getPromptEvalCachedCount());
