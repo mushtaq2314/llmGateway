@@ -97,6 +97,7 @@ public class ChatService {
                     .evalDurationMs(chatResponse.getMeta().getEvalDurationMs())
                     .responseTimestamp(chatResponse.getCreatedAt())
                     .inputTokens(chatResponse.getMeta().getInputTokens())
+                    .cachedInputTokens(chatResponse.getMeta().getCachedInputTokens().)
                     .promptEvalDurationMs(chatResponse.getMeta().getPromptEvalDurationMs())
                     .cost(totalCost)
                     .status("success")
