@@ -7,6 +7,8 @@ import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
 
+import java.math.BigDecimal;
+
 @Getter
 @Setter
 @Builder
@@ -27,7 +29,11 @@ public class User {
     @Builder.Default
     private Long outputTokens = 0L;
     @Builder.Default
-    private Double cost = 0.0;
+    @Column(precision = 18, scale = 8)
+    private BigDecimal cost = BigDecimal.valueOf(0.0);
+    @Builder.Default
+    @Column(precision = 18, scale = 8)
+    private BigDecimal quotaRemaining = BigDecimal.valueOf(100.0);
 
     @ManyToOne
     @JoinColumn(name = "teamId")

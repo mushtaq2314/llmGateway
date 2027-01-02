@@ -14,7 +14,7 @@ public class ApiExceptionHandler {
     ResponseEntity<ErrorResponse> userNotFound(UserNotFoundException e) {
         log.warn("User lookup failed", e);
         return ResponseEntity.status(HttpStatus.NOT_FOUND.value())
-                .body(new ErrorResponse(HttpStatus.NOT_FOUND.value(), "USER_NOT_FOUND", e.getMessage()));
+                .body(determineErrorResponse(e));
     }
 
     @ExceptionHandler(ProviderException.class)
@@ -25,20 +25,45 @@ public class ApiExceptionHandler {
         log.warn("Provider failure code={}, status={}, causeType={}",
                 e.getCode(), e.getStatus().value(), causeType);
         return ResponseEntity.status(e.getStatus())
-                .body(new ErrorResponse(
-                        e.getStatus().value(),
-                        e.getCode(),
-                        e.getPublicMessage()
-                ));
+                .body(determineErrorResponse(e));
+    }
+
+    @ExceptionHandler(QuotaExceededException.class)
+    ResponseEntity<ErrorResponse> quotaExceeded(QuotaExceededException e) {
+        String causeType = e.getCause() == null
+                ? "none"
+                : e.getCause().getClass().getSimpleName();
+        log.warn("Quota exceeded code={}, status={}, causeType={}",
+                e.getCode(), e.getStatus().value(), causeType);
+
+        return ResponseEntity.status(e.getStatus())
+                .body(determineErrorResponse(e));
     }
 
     @ExceptionHandler(Exception.class)
     ResponseEntity<ErrorResponse> unexpected(Exception e) {
         log.error("Unhandled API exception", e);
         return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR.value())
-                .body(new ErrorResponse(
-                        HttpStatus.INTERNAL_SERVER_ERROR.value(),
-                        "INTERNAL_SERVER_ERROR",
-                        "Internal server error."));
+                .body(determineErrorResponse(e));
+    }
+
+    public static ErrorResponse determineErrorResponse(Exception e) {
+        if (e instanceof ProviderException pe) {
+            return new ErrorResponse(
+                    pe.getStatus().value(), pe.getCode(), pe.getPublicMessage());
+        }
+        if (e instanceof QuotaExceededException qe) {
+            return new ErrorResponse(
+                    qe.getStatus().value(), qe.getCode(), qe.getPublicMessage());
+        }
+        if (e instanceof UserNotFoundException) {
+            return new ErrorResponse(
+                    HttpStatus.NOT_FOUND.value(), "USER_NOT_FOUND", e.getMessage());
+        }
+
+        return new ErrorResponse(
+                HttpStatus.INTERNAL_SERVER_ERROR.value(),
+                "INTERNAL_SERVER_ERROR",
+                "Internal server error.");
     }
 }

@@ -13,6 +13,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.HttpStatusCode;
 import org.springframework.http.MediaType;
 import org.springframework.stereotype.Component;
+import org.springframework.web.client.ResourceAccessException;
 import org.springframework.web.client.RestClient;
 import tools.jackson.databind.ObjectMapper;
 
@@ -31,18 +32,25 @@ public class GeminiChat implements LLMProvider {
         log.debug("Generated GeminiRequest: {}", geminiRequest.toString());
 
         GeminiResponse geminiResponse;
-        geminiResponse = geminiRestClient.post()
-                .uri("/v1/" + geminiRequest.getModel() + ":generateContent")
-                .contentType(MediaType.APPLICATION_JSON)
-                .body(geminiRequest)
-                .retrieve()
-                .onStatus(HttpStatusCode::isError, (request, response) -> {
-                    GeminiErrorResponse geminiErrorResponse = objectMapper.readValue(response.getBody(), GeminiErrorResponse.class);
+        try {
+            geminiResponse = geminiRestClient.post()
+                    .uri("/v1/" + geminiRequest.getModel() + ":generateContent")
+                    .contentType(MediaType.APPLICATION_JSON)
+                    .body(geminiRequest)
+                    .retrieve()
+                    .onStatus(HttpStatusCode::isError, (request, response) -> {
+                        GeminiErrorResponse geminiErrorResponse = objectMapper.readValue(response.getBody(), GeminiErrorResponse.class);
 
-                    throw new ProviderException(HttpStatus.valueOf(geminiErrorResponse.getError().getCode()),
-                            geminiErrorResponse.getError().getStatus(), geminiErrorResponse.getError().getMessage(), null);
-                })
-                .body(GeminiResponse.class);
+                        throw new ProviderException(HttpStatus.valueOf(geminiErrorResponse.getError().getCode()),
+                                geminiErrorResponse.getError().getStatus(), geminiErrorResponse.getError().getMessage(), null);
+                    })
+                    .body(GeminiResponse.class);
+        } catch (ResourceAccessException e) {
+            throw new ProviderException(
+                    HttpStatus.SERVICE_UNAVAILABLE,
+                    "GOOGLE_GEMINI_UNAVAILABLE",
+                    "Unable to connect to Google Gemini.", e);
+        }
 
         assert geminiResponse != null;
         log.debug("Received GeminiResponse: {}", geminiResponse);

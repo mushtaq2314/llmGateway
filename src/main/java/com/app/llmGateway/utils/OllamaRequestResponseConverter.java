@@ -30,10 +30,10 @@ public class OllamaRequestResponseConverter implements RequestResponseConverter<
         Meta.MetaBuilder meta = Meta.builder()
                 .inputTokens(ollamaResponse.getPromptEvalCount())
                 .outputTokens(ollamaResponse.getEvalCount())
+                .cachedInputTokens(ollamaResponse.getPromptEvalCachedCount())
                 .promptEvalDurationMs(Meta.convertNsToMs(ollamaResponse.getPromptEvalDuration()))
                 .evalDurationMs(Meta.convertNsToMs(ollamaResponse.getEvalDuration()))
-                .totalDurationMs(Meta.convertNsToMs(ollamaResponse.getTotalDuration()))
-                .cost(Meta.calculateCost(ollamaResponse.getPromptEvalCount(), ollamaResponse.getEvalCount()));
+                .totalDurationMs(Meta.convertNsToMs(ollamaResponse.getTotalDuration()));
 
         return ChatResponse.builder()
             .provider(Provider.ollama.name())

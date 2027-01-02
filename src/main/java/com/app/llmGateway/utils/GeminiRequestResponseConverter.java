@@ -11,6 +11,7 @@ import com.app.llmGateway.provider.dto.gemini.types.UsageMetadata;
 import com.app.llmGateway.types.*;
 import org.springframework.stereotype.Component;
 
+import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -48,8 +49,7 @@ public class GeminiRequestResponseConverter implements RequestResponseConverter<
 
         Meta.MetaBuilder metaBuilder = Meta.builder()
                 .inputTokens(usageMetadata.getPromptTokenCount())
-                .outputTokens(usageMetadata.getCandidatesTokenCount())
-                .cost(Meta.calculateCost(usageMetadata.getPromptTokenCount(), usageMetadata.getCandidatesTokenCount()));
+                .outputTokens(usageMetadata.getCandidatesTokenCount());
 
         Content content = providerResponse.getCandidates().getFirst().getContent();
         BaseMessage message = BaseMessage.builder()
@@ -58,6 +58,7 @@ public class GeminiRequestResponseConverter implements RequestResponseConverter<
                 .build();
 
         return ChatResponse.builder()
+                .createdAt(Instant.now())
                 .model(providerResponse.getModelVersion())
                 .provider(Provider.google_gemini.name())
                 .meta(metaBuilder.build())
